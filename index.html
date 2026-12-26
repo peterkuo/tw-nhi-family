@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Taiwan NHI Dependent Optimizer — compare attaching spouse, parents, and children across earners' 2026 NHI tiers and the 3-dependent cap offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Taiwan NHI Dependent Optimizer · 健保眷屬依附試算">
+  <meta property="og:description" content="Compare attaching spouse, parents, and children across earners' 2026 Taiwan NHI tiers and leverage the 3-dependent cap to minimize family premiums.">
+  <title>健保眷屬依附試算 · Taiwan NHI Dependent Optimizer</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./nhi.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">健保眷屬依附試算</strong>
+          <small class="ver-byline" dir="ltr"><span id="version">v001</span> · Beta <span class="byline-author">by TaiOne</span></small>
+        </div>
+        <div class="region-line">
+          <span class="region-pill" data-text="regionBadge">台灣健保 · 115 年級距（5.17%）</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="preset-bar" role="group" aria-label="Presets">
+      <span class="preset-label" data-text="presetsLabel">情境範例</span>
+      <button id="presetDual2" type="button" class="preset-btn" data-text="presetDual2">雙薪＋2 子女</button>
+      <button id="presetCap4" type="button" class="preset-btn" data-text="presetCap4">4 口觸發免加費</button>
+      <button id="presetUnionParents" type="button" class="preset-btn" data-text="presetUnionParents">工會＋長輩</button>
+    </div>
+
+    <p id="sharedNotice" class="shared-notice" data-text="sharedNotice" hidden></p>
+
+    <div class="workspace">
+      <section class="card result-card" aria-labelledby="resultHeading" aria-live="polite">
+        <div class="result-head">
+          <h1 id="resultHeading" data-text="resultHeading">最佳省錢試算</h1>
+          <span id="savingsBadge" class="savings-badge"></span>
+        </div>
+        <div class="hero-figures">
+          <div class="hero-main">
+            <span class="hero-caption" data-text="monthlyTotal">每月全家合計</span>
+            <output id="bestMonthly" dir="ltr">NT$0</output>
+          </div>
+          <div class="hero-sub">
+            <span id="bestAnnual" class="tabular" dir="ltr"></span>
+            <span id="compareLine" class="compare-line"></span>
+          </div>
+        </div>
+        <div class="breakdown-wrap">
+          <h2 class="sub-heading" data-text="planBreakdown">建議依附分組</h2>
+          <ul id="breakdownList" class="breakdown-list"></ul>
+          <p id="noDepsNote" class="muted-note" data-text="noDepsNote" hidden></p>
+          <p id="cat6Note" class="legal-note" data-text="cat6LegalNote" hidden></p>
+        </div>
+        <div class="result-actions">
+          <button id="shareBtn" type="button" class="primary-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span data-text="shareBtn">分享試算結果</span>
+          </button>
+        </div>
+        <p class="disclaimer" data-text="disclaimer"></p>
+      </section>
+
+      <div class="inputs-col">
+        <section class="panel" aria-labelledby="earnersHeading">
+          <div class="panel-head">
+            <h2 id="earnersHeading" data-text="earnersHeading">投保人（有工作者）</h2>
+            <button id="addEarner" type="button" class="secondary-btn" data-text="addEarner">+ 新增投保人</button>
+          </div>
+          <div id="earnersList" class="card-stack"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="dependentsHeading">
+          <div class="panel-head">
+            <h2 id="dependentsHeading" data-text="dependentsHeading">待依附眷屬（無工作者）</h2>
+            <button id="addDependent" type="button" class="secondary-btn" data-text="addDependent">+ 新增眷屬</button>
+          </div>
+          <div id="dependentsList" class="card-stack"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">使用說明</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="helpFormulaTitle">試算公式與每人口額</h3>
+      <p data-text="helpFormulaBody"></p>
+      <h3 data-text="helpCapTitle">眷屬 3 口計費上限</h3>
+      <p data-text="helpCapBody"></p>
+      <h3 data-text="helpOrderTitle">法定依附資格與親等限制</h3>
+      <p data-text="helpOrderBody"></p>
+      <h3 data-text="helpSourceTitle">年度常數來源與本機隱私</h3>
+      <p data-text="helpSourceBody"></p>
+      <h3 data-text="helpDisclaimerTitle">免責聲明</h3>
+      <p data-text="helpDisclaimerBody"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="tw-nhi-family.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=tw-nhi-family&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden>復原</button>
+  </div>
+</body>
+</html>

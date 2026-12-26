@@ -1,0 +1,55 @@
+// Minimalist geometric family-shield icon for Taiwan NHI Dependent Optimizer.
+import { deflateSync, crc32 } from 'node:zlib';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+function number(n) {
+  const b = Buffer.alloc(4);
+  b.writeUInt32BE(n);
+  return b;
+}
+
+function chunk(type, data) {
+  const input = Buffer.concat([Buffer.from(type), data]);
+  return Buffer.concat([number(data.length), input, number(crc32(input))]);
+}
+
+function insideRoundedRect(x, y, cx, cy, hw, hh, r) {
+  const dx = Math.abs(x - cx) - (hw - r);
+  const dy = Math.abs(y - cy) - (hh - r);
+  if (dx <= 0 && dy <= 0) return true;
+  if (dx > 0 && dy > 0) return dx * dx + dy * dy <= r * r;
+  return dx <= r && dy <= r;
+}
+
+mkdirSync('icons', { recursive: true });
+for (const n of [180, 192, 512]) {
+  const data = Buffer.alloc((n * 3 + 1) * n);
+  const s = n / 100;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const px = (x + 0.5) / s;
+      const py = (y + 0.5) / s;
+      // Outer crisp card frame (soft roof + base) representing household protection
+      const inOuter = insideRoundedRect(px, py, 50, 52, 31, 28, 7);
+      const inInner = insideRoundedRect(px, py, 50, 52, 24.5, 21.5, 4);
+      const isFrame = inOuter && !inInner;
+      // Top roof chevron bar
+      const inRoof = py >= 20 && py <= 27 && Math.abs(px - 50) <= (py - 16) * 2.2 && Math.abs(px - 50) >= (py - 23) * 2.2;
+      // Three balanced dependent dots inside (representing the 3-dependent cap)
+      const d1 = Math.hypot(px - 36, py - 50) <= 5.2;
+      const d2 = Math.hypot(px - 50, py - 50) <= 5.2;
+      const d3 = Math.hypot(px - 64, py - 50) <= 5.2;
+      // Grounding base bar
+      const inBar = px >= 33 && px <= 67 && py >= 61 && py <= 66;
+      const ink = isFrame || inRoof || d1 || d2 || d3 || inBar;
+      data.writeUIntBE(ink ? 0xf5f3ec : 0x345747, y * (n * 3 + 1) + 1 + x * 3, 3);
+    }
+  }
+  const png = Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', Buffer.concat([number(n), number(n), Buffer.from([8, 2, 0, 0, 0])])),
+    chunk('IDAT', deflateSync(data)),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+  writeFileSync('icons/app-' + n + '.png', png);
+}

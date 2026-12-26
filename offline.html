@@ -1,0 +1,2061 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Taiwan NHI Dependent Optimizer — compare attaching spouse, parents, and children across earners' 2026 NHI tiers and the 3-dependent cap offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Taiwan NHI Dependent Optimizer · 健保眷屬依附試算">
+  <meta property="og:description" content="Compare attaching spouse, parents, and children across earners' 2026 Taiwan NHI tiers and leverage the 3-dependent cap to minimize family premiums.">
+  <title>健保眷屬依附試算 · Taiwan NHI Dependent Optimizer</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efede4;
+  --ink: #2c382f;
+  --ink-soft: #566359;
+  --accent: #345747;
+  --accent-soft: #e6eee9;
+  --line: #deddd3;
+  --warn-bg: #f7efe8;
+  --warn-ink: #7c3f1d;
+  --radius: 12px;
+  --tap-min: 44px;
+  font: 100%/1.5 system-ui, -apple-system, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+:root { --top-gap: 40px; }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px; }
+}
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+main {
+  width: min(100%, 66rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.brand-block {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.title-row strong {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.ver-byline {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  user-select: text;
+}
+.byline-author { opacity: 0.88; }
+.region-line { margin-top: 3px; }
+.region-pill {
+  display: inline-block;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Controls base */
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  border-radius: 10px;
+  touch-action: manipulation;
+}
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  background: var(--surface-alt);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+select {
+  border-color: var(--line);
+  background: var(--surface);
+}
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+}
+input[type="text"], input[type="number"] {
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 8px 10px;
+  width: 100%;
+  min-width: 0;
+}
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+button:active { filter: brightness(0.92); }
+button:disabled { opacity: 0.48; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Presets */
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.preset-label {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  margin-inline-end: 2px;
+}
+.preset-btn {
+  font-size: 0.88rem;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.preset-btn:hover { background: var(--surface-alt); }
+.shared-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.88rem;
+}
+
+/* Workspace grid */
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+    gap: 20px;
+  }
+  .inputs-col { order: 1; }
+  .result-card {
+    order: 2;
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.card, .panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.result-card {
+  border-color: #c8d2ca;
+}
+.result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.result-head h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.savings-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.savings-badge:empty { display: none; }
+
+.hero-figures {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hero-caption {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+#bestMonthly {
+  font-size: clamp(1.75rem, 4.5vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.hero-sub {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+.compare-line { font-variant-numeric: tabular-nums; }
+
+.breakdown-wrap { margin-top: 14px; }
+.sub-heading {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.breakdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.breakdown-row {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.breakdown-row.is-active {
+  border-color: #b7c8bc;
+  background: #fafcf9;
+}
+.breakdown-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.breakdown-earner { font-weight: 600; }
+.breakdown-sub {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.breakdown-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.cap-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+.muted-note, .legal-note {
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.legal-note {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.result-actions {
+  margin-top: 14px;
+  display: flex;
+}
+.primary-btn {
+  width: 100%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.disclaimer {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* Inputs column */
+.inputs-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.panel-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.secondary-btn {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.item-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.item-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 8rem;
+}
+.field-group.compact {
+  flex: 0 1 7.5rem;
+}
+.field-label {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+.remove-btn {
+  align-self: flex-end;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--warn-ink);
+  font-size: 0.84rem;
+  padding: 6px 10px;
+}
+.unit-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.unit-readout strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.eligible-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.86rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+.eligible-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Help dialog & shared kit footer */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form[method="dialog"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+dialog h2 { margin: 0; font-size: 1.15rem; }
+dialog h3 { margin: 1rem 0 0.25rem; font-size: 0.96rem; }
+dialog p { margin: 0.25rem 0 0; font-size: 0.92rem; line-height: 1.55; }
+.help-section {
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; }
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: 0.92rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--surface-alt); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+#offline { overflow-wrap: anywhere; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  font: inherit; color: inherit; background: var(--surface-alt);
+  text-decoration: none; padding: 8px 12px; border-radius: 12px;
+  min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+/* Top-layer toast with optional Undo */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+#toast.has-action { pointer-events: auto; }
+.toast-undo {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+.toast-undo[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="title-row">
+          <strong id="appTitle" data-text="appTitle">健保眷屬依附試算</strong>
+          <small class="ver-byline" dir="ltr"><span id="version">v001</span> · Beta <span class="byline-author">by TaiOne</span></small>
+        </div>
+        <div class="region-line">
+          <span class="region-pill" data-text="regionBadge">台灣健保 · 115 年級距（5.17%）</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="preset-bar" role="group" aria-label="Presets">
+      <span class="preset-label" data-text="presetsLabel">情境範例</span>
+      <button id="presetDual2" type="button" class="preset-btn" data-text="presetDual2">雙薪＋2 子女</button>
+      <button id="presetCap4" type="button" class="preset-btn" data-text="presetCap4">4 口觸發免加費</button>
+      <button id="presetUnionParents" type="button" class="preset-btn" data-text="presetUnionParents">工會＋長輩</button>
+    </div>
+
+    <p id="sharedNotice" class="shared-notice" data-text="sharedNotice" hidden></p>
+
+    <div class="workspace">
+      <section class="card result-card" aria-labelledby="resultHeading" aria-live="polite">
+        <div class="result-head">
+          <h1 id="resultHeading" data-text="resultHeading">最佳省錢試算</h1>
+          <span id="savingsBadge" class="savings-badge"></span>
+        </div>
+        <div class="hero-figures">
+          <div class="hero-main">
+            <span class="hero-caption" data-text="monthlyTotal">每月全家合計</span>
+            <output id="bestMonthly" dir="ltr">NT$0</output>
+          </div>
+          <div class="hero-sub">
+            <span id="bestAnnual" class="tabular" dir="ltr"></span>
+            <span id="compareLine" class="compare-line"></span>
+          </div>
+        </div>
+        <div class="breakdown-wrap">
+          <h2 class="sub-heading" data-text="planBreakdown">建議依附分組</h2>
+          <ul id="breakdownList" class="breakdown-list"></ul>
+          <p id="noDepsNote" class="muted-note" data-text="noDepsNote" hidden></p>
+          <p id="cat6Note" class="legal-note" data-text="cat6LegalNote" hidden></p>
+        </div>
+        <div class="result-actions">
+          <button id="shareBtn" type="button" class="primary-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span data-text="shareBtn">分享試算結果</span>
+          </button>
+        </div>
+        <p class="disclaimer" data-text="disclaimer"></p>
+      </section>
+
+      <div class="inputs-col">
+        <section class="panel" aria-labelledby="earnersHeading">
+          <div class="panel-head">
+            <h2 id="earnersHeading" data-text="earnersHeading">投保人（有工作者）</h2>
+            <button id="addEarner" type="button" class="secondary-btn" data-text="addEarner">+ 新增投保人</button>
+          </div>
+          <div id="earnersList" class="card-stack"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="dependentsHeading">
+          <div class="panel-head">
+            <h2 id="dependentsHeading" data-text="dependentsHeading">待依附眷屬（無工作者）</h2>
+            <button id="addDependent" type="button" class="secondary-btn" data-text="addDependent">+ 新增眷屬</button>
+          </div>
+          <div id="dependentsList" class="card-stack"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">使用說明</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="helpFormulaTitle">試算公式與每人口額</h3>
+      <p data-text="helpFormulaBody"></p>
+      <h3 data-text="helpCapTitle">眷屬 3 口計費上限</h3>
+      <p data-text="helpCapBody"></p>
+      <h3 data-text="helpOrderTitle">法定依附資格與親等限制</h3>
+      <p data-text="helpOrderBody"></p>
+      <h3 data-text="helpSourceTitle">年度常數來源與本機隱私</h3>
+      <p data-text="helpSourceBody"></p>
+      <h3 data-text="helpDisclaimerTitle">免責聲明</h3>
+      <p data-text="helpDisclaimerBody"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=tw-nhi-family&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden>復原</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// Region-locked (TW) Type-A App: UI provides Traditional Chinese (zh-TW) and English (en).
+const messages = {
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "健保眷屬依附試算",
+    "regionBadge": "台灣健保 · 115 年級距（5.17%）",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "clear": "重設",
+    "presetsLabel": "情境範例",
+    "presetDual2": "雙薪＋2 子女",
+    "presetCap4": "4 口觸發免加費",
+    "presetUnionParents": "工會＋長輩",
+    "sharedNotice": "目前顯示分享帶入的試算條件（未覆寫本機儲存）",
+    "resultHeading": "最佳省錢試算",
+    "monthlyTotal": "每月全家合計",
+    "annualTotal": "年繳 {amount}",
+    "saveMonthly": "比目前每月省 {amount}",
+    "saveAnnual": "年省 {amount}",
+    "alreadyBest": "目前已是最佳配置",
+    "vsWorstNote": "相較最貴合法掛法，每月少繳 {amount}",
+    "planBreakdown": "建議依附分組",
+    "freeBadge": "超出 3 口免加費 ×{n}",
+    "selfOnlyNote": "僅本人投保（無眷屬）",
+    "noDepsNote": "尚未新增眷屬，下方顯示各投保人本人保費合計。",
+    "cat6LegalNote": "依健保法第 10 條，有符合條件之配偶或直系血親被保險人時，眷屬須隨同依附，不可自行改投區公所第 6 類（$826／月）。",
+    "shareBtn": "分享試算結果",
+    "shareCopied": "已複製試算摘要與連結",
+    "shareUnsupported": "請長按或全選上方結果複製分享",
+    "disclaimer": "僅供本機試算參考，非正式法律／稅務意見；依據 115 年（2026）健保署投保級距表與費率 5.17% 計算，實際保費以健保署及投保單位核定為準。",
+    "earnersHeading": "投保人（有工作者）",
+    "addEarner": "+ 新增投保人",
+    "removeEarner": "移除",
+    "earnerDefaultSelf": "本人",
+    "earnerDefaultSpouse": "配偶",
+    "earnerDefaultFamily": "家人 {n}",
+    "earnerNameLabel": "稱謂",
+    "statusLabel": "投保身分",
+    "statusEmployed": "受僱員工／公教（自付 30%）",
+    "statusUnion": "職業工會／漁會（自付 60%）",
+    "statusEmployer": "雇主／自營專技（自付 100%）",
+    "salaryLabel": "月薪輸入",
+    "tierLabel": "投保級距",
+    "tierOption": "第 {level} 級 · ${amount}",
+    "perPersonUnit": "每人每月 {amount}",
+    "dependentsHeading": "待依附眷屬（無工作者）",
+    "addDependent": "+ 新增眷屬",
+    "removeDependent": "移除",
+    "depKindChild": "子女",
+    "depKindParent": "父母／祖父母",
+    "depKindSpouse": "無業配偶",
+    "depKindOther": "其他眷屬",
+    "depRoleLabel": "身分",
+    "depNameLabel": "稱謂",
+    "eligibleLabel": "可依附對象（依親等直系／配偶）",
+    "currentLabel": "目前依附",
+    "minEligibleWarn": "每位眷屬至少須保留 1 位可依附的投保人。",
+    "undoBtn": "復原",
+    "undoDeleted": "已移除「{name}」",
+    "undoPreset": "已切換範例「{name}」",
+    "helpFormulaTitle": "試算公式與每人口額",
+    "helpFormulaBody": "每人每月自付保費為「月投保金額 × 5.17% × 負擔比率」，先四捨五入至整數元，再乘以「本人 1 ＋ 計費眷屬人數」。例如職業工會自付 60%，即使投保薪資較低，每口保費仍可能高於公司受僱（30%）。",
+    "helpCapTitle": "眷屬 3 口計費上限",
+    "helpCapBody": "依《全民健康保險法》第 18 條，眷屬超過 3 口者以 3 口計算，第 4 位起免加計保費。當家庭有 4 位以上眷屬時，有時集中掛在單一投保人名下反而比分散依附更省。",
+    "helpOrderTitle": "法定依附資格與親等限制",
+    "helpOrderBody": "依《全民健康保險法》第 2 條與施行細則第 18 條，眷屬限無職業之配偶、直系血親尊親屬與符合條件之直系血親卑親屬；公婆、岳父母等姻親不可依附，且一親等／配偶優先於二親等。請依實際親屬關係勾選「可依附對象」。",
+    "helpSourceTitle": "年度常數來源與本機隱私",
+    "helpSourceBody": "本工具採用衛生福利部中央健康保險署 115 年（2026 年 1 月 1 日起）全民健康保險投保金額分級表（第 1 級 29,500 元至第 58 級 313,000 元，費率 5.17%）。所有輸入與計算 100% 留在本機瀏覽器，分享連結亦只含匿名級距與比率。",
+    "helpDisclaimerTitle": "免責聲明",
+    "helpDisclaimerBody": "本工具僅供本機試算參考，非正式法律／稅務意見；雇主最低投保級距、公職人員特殊規定或弱勢補助減免，請以健保署最新公告及投保單位核算為準。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "en": {
+    "name": "English",
+    "appTitle": "Taiwan NHI Dependent Optimizer",
+    "regionBadge": "Taiwan NHI · 2026 Tiers (5.17%)",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "clear": "Reset",
+    "presetsLabel": "Presets",
+    "presetDual2": "Dual Income + 2 Kids",
+    "presetCap4": "4+ Deps (3-Cap)",
+    "presetUnionParents": "Union + Parents",
+    "sharedNotice": "Viewing a shared scenario (local saved setup unchanged)",
+    "resultHeading": "Optimal Attachment Plan",
+    "monthlyTotal": "Monthly Family Total",
+    "annualTotal": "{amount} / year",
+    "saveMonthly": "Save {amount} / mo vs current",
+    "saveAnnual": "Save {amount} / yr",
+    "alreadyBest": "Already on the lowest legal plan",
+    "vsWorstNote": "Saves {amount}/mo compared to the costliest legal split",
+    "planBreakdown": "Recommended Grouping",
+    "freeBadge": "3-dep cap: {n} free",
+    "selfOnlyNote": "Self only (no dependents)",
+    "noDepsNote": "Add dependents below to compare attachment options.",
+    "cat6LegalNote": "Under NHI Act Art. 10, eligible spouses or lineal relatives must attach to an insured family member rather than choosing District Office Category 6 (NT$826/mo).",
+    "shareBtn": "Share Result",
+    "shareCopied": "Summary and link copied",
+    "shareUnsupported": "Select and copy the summary text above to share",
+    "disclaimer": "For local estimation reference only; not formal legal or tax advice. Based on Taiwan NHIA 2026 (ROC 115) insured salary tiers and 5.17% rate.",
+    "earnersHeading": "Insured Earners",
+    "addEarner": "+ Add Earner",
+    "removeEarner": "Remove",
+    "earnerDefaultSelf": "Earner A",
+    "earnerDefaultSpouse": "Spouse B",
+    "earnerDefaultFamily": "Earner {n}",
+    "earnerNameLabel": "Label",
+    "statusLabel": "Insurance Category",
+    "statusEmployed": "Employee / Gov (30% share)",
+    "statusUnion": "Occupational Union (60% share)",
+    "statusEmployer": "Employer / Self-Employed (100%)",
+    "salaryLabel": "Monthly Salary",
+    "tierLabel": "NHI Tier",
+    "tierOption": "Tier {level} · NT${amount}",
+    "perPersonUnit": "{amount} / person / mo",
+    "dependentsHeading": "Dependents (Unemployed)",
+    "addDependent": "+ Add Dependent",
+    "removeDependent": "Remove",
+    "depKindChild": "Child",
+    "depKindParent": "Parent / Grandparent",
+    "depKindSpouse": "Spouse (no income)",
+    "depKindOther": "Other dependent",
+    "depRoleLabel": "Relation",
+    "depNameLabel": "Label",
+    "eligibleLabel": "Eligible Earners (lineal / spouse)",
+    "currentLabel": "Currently attached to",
+    "minEligibleWarn": "Each dependent must stay eligible for at least one earner.",
+    "undoBtn": "Undo",
+    "undoDeleted": "Removed \"{name}\"",
+    "undoPreset": "Loaded \"{name}\"",
+    "helpFormulaTitle": "Premium Formula",
+    "helpFormulaBody": "Each person's monthly premium is rounded to the nearest integer: round(Insured Tier × 5.17% × Share Ratio), multiplied by (1 + min(3, Dependents)). Because occupational union members pay 60% vs. 30% for regular employees, a lower-paid union member can still cost more per person.",
+    "helpCapTitle": "3-Dependent Cap Rule",
+    "helpCapBody": "Under Taiwan NHI Act Art. 18, an insured earner is billed for at most 3 dependents—the 4th dependent and beyond are free. Grouping 4+ dependents under one earner can beat splitting them across two earners.",
+    "helpOrderTitle": "Eligibility & Priority Rules",
+    "helpOrderBody": "Under NHI Act Art. 2 and Enforcement Rules Art. 18, only unemployed spouses, lineal ascendants, and eligible lineal descendants can attach. In-laws cannot attach directly, and 1st-degree relatives/spouses take precedence over 2nd-degree relatives.",
+    "helpSourceTitle": "2026 Data Source & Privacy",
+    "helpSourceBody": "Uses Taiwan NHIA 2026 (ROC 115, effective Jan 1, 2026) 58-tier table (NT$29,500 to NT$313,000, 5.17% rate). All calculations stay 100% local in your browser; shared links encode only anonymous tiers and ratios.",
+    "helpDisclaimerTitle": "Disclaimer",
+    "helpDisclaimerBody": "For local estimation reference only; not formal legal or tax advice. Verify employer minimum tiers, subsidies, or special exemptions with NHIA or your HR/union.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return;
+    if (parts.some(part => ['tw', 'hk', 'mo'].includes(part))) return 'zh-TW';
+    return;
+  }
+  if (base === 'en') return 'en';
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// 2026 (ROC 115) Taiwan NHI parameters & insured amount tiers (58 levels).
+const NHI_YEAR = 2026;
+const NHI_ROC_YEAR = 115;
+const NHI_RATE = 0.0517;
+const MAX_PAID_DEPENDENTS = 3;
+const CATEGORY6_MONTHLY = 826;
+
+const NHI_TIERS = Object.freeze([
+  29500, 30300, 31800, 33300, 34800, 36300, 38200, 40100, 42000, 43900,
+  45800, 48200, 50600, 53000, 55400, 57800, 60800, 63800, 66800, 69800,
+  72800, 76500, 80200, 83900, 87600, 92100, 96600, 101100, 105600, 110100,
+  115500, 120900, 126300, 131700, 137100, 142500, 147900, 150000, 156400, 162800,
+  169200, 175600, 182000, 189500, 197000, 204500, 212000, 219500, 228200, 236900,
+  245600, 254300, 263000, 273000, 283000, 293000, 303000, 313000
+]);
+
+const EARNER_STATUSES = Object.freeze({
+  employed: { ratio: 0.3, pct: 30 },
+  union: { ratio: 0.6, pct: 60 },
+  employer: { ratio: 1.0, pct: 100 }
+});
+
+function ratioForStatus(status) {
+  return EARNER_STATUSES[status]?.ratio ?? 0.3;
+}
+
+function tierForSalary(salary) {
+  const num = Number(salary);
+  if (!Number.isFinite(num) || num <= NHI_TIERS[0]) {
+    return { index: 0, level: 1, amount: NHI_TIERS[0] };
+  }
+  for (let i = 0; i < NHI_TIERS.length; i++) {
+    if (NHI_TIERS[i] >= num) {
+      return { index: i, level: i + 1, amount: NHI_TIERS[i] };
+    }
+  }
+  const last = NHI_TIERS.length - 1;
+  return { index: last, level: last + 1, amount: NHI_TIERS[last] };
+}
+
+function tierIndexForAmount(amount) {
+  const num = Number(amount);
+  const exact = NHI_TIERS.indexOf(num);
+  if (exact !== -1) return exact;
+  return tierForSalary(num).index;
+}
+
+// Per NHI Act Art. 27 & NHIA calculation rules, each person's monthly premium is rounded to integer NTD first.
+function unitPremium(tierAmount, statusOrRatio) {
+  const ratio = typeof statusOrRatio === 'number' ? statusOrRatio : ratioForStatus(statusOrRatio);
+  return Math.round(tierAmount * NHI_RATE * ratio);
+}
+
+function earnerMonthlyTotal(unitCost, dependentCount) {
+  const paid = Math.min(MAX_PAID_DEPENDENTS, Math.max(0, dependentCount));
+  return unitCost * (1 + paid);
+}
+
+function summarizePlan(earners, dependents, assignment) {
+  const groups = earners.map((e, idx) => ({
+    earnerId: e.id,
+    earnerIndex: idx,
+    unitCost: unitPremium(NHI_TIERS[e.tierIndex], e.status),
+    dependentIds: [],
+    paidDependents: 0,
+    freeDependents: 0,
+    subtotal: 0
+  }));
+  const idxById = new Map(earners.map((e, i) => [e.id, i]));
+  for (let dIdx = 0; dIdx < dependents.length; dIdx++) {
+    const dep = dependents[dIdx];
+    const targetId = assignment[dIdx];
+    const eIdx = idxById.get(targetId);
+    if (eIdx !== undefined) groups[eIdx].dependentIds.push(dep.id);
+  }
+  let total = 0;
+  let totalFree = 0;
+  for (const g of groups) {
+    const count = g.dependentIds.length;
+    g.paidDependents = Math.min(MAX_PAID_DEPENDENTS, count);
+    g.freeDependents = Math.max(0, count - MAX_PAID_DEPENDENTS);
+    g.subtotal = g.unitCost * (1 + g.paidDependents);
+    total += g.subtotal;
+    totalFree += g.freeDependents;
+  }
+  return {
+    assignment: assignment.slice(),
+    perEarner: groups,
+    total,
+    annualTotal: total * 12,
+    freeCount: totalFree
+  };
+}
+
+// Exact DP over saturated dependent counts (0..3) per earner (max 4 earners => 256 states per step).
+// Guarantees global optimum even when 3-dependent cap interacts with asymmetric eligibility masks.
+function optimizeAttachment(earners, dependents) {
+  if (!Array.isArray(earners) || earners.length === 0) {
+    throw Error('At least one earner is required.');
+  }
+  const E = earners.length;
+  if (E > 4) throw Error('Supports up to 4 earners.');
+  const D = dependents.length;
+  const idxById = new Map(earners.map((e, i) => [e.id, i]));
+  const unitCosts = earners.map(e => unitPremium(NHI_TIERS[e.tierIndex], e.status));
+  const baseSelfCost = unitCosts.reduce((sum, c) => sum + c, 0);
+
+  const depEligibleIdx = dependents.map(dep => {
+    const list = [];
+    for (const eid of dep.eligibleIds || []) {
+      const idx = idxById.get(eid);
+      if (idx !== undefined && !list.includes(idx)) list.push(idx);
+    }
+    if (list.length === 0) list.push(0);
+    return list;
+  });
+
+  const currentIdx = dependents.map((dep, i) => {
+    const idx = idxById.get(dep.currentId);
+    if (idx !== undefined && depEligibleIdx[i].includes(idx)) return idx;
+    return depEligibleIdx[i][0];
+  });
+  const currentAssignment = currentIdx.map(i => earners[i].id);
+
+  if (D === 0) {
+    const plan = summarizePlan(earners, dependents, []);
+    return {
+      optimal: plan,
+      current: plan,
+      worst: plan,
+      monthlySavings: 0,
+      annualSavings: 0,
+      savingsVsWorst: 0,
+      alreadyOptimal: true,
+      hasHighUnitOverCat6: false
+    };
+  }
+
+  const STATE_COUNT = 1 << (2 * E); // 4^E (up to 256)
+  const INF = 1e15;
+
+  function solveExtreme(minimize) {
+    let dpCost = new Float64Array(STATE_COUNT).fill(INF);
+    let dpMoves = new Int32Array(STATE_COUNT).fill(INF);
+    let dpTie = new Float64Array(STATE_COUNT).fill(INF);
+    const parentState = Array.from({ length: D }, () => new Int16Array(STATE_COUNT).fill(-1));
+    const parentChoice = Array.from({ length: D }, () => new Int8Array(STATE_COUNT).fill(-1));
+
+    dpCost[0] = baseSelfCost;
+    dpMoves[0] = 0;
+    dpTie[0] = 0;
+
+    for (let d = 0; d < D; d++) {
+      const nextCost = new Float64Array(STATE_COUNT).fill(INF);
+      const nextMoves = new Int32Array(STATE_COUNT).fill(INF);
+      const nextTie = new Float64Array(STATE_COUNT).fill(INF);
+      const choices = depEligibleIdx[d];
+      const cur = currentIdx[d];
+
+      for (let state = 0; state < STATE_COUNT; state++) {
+        const curCost = dpCost[state];
+        if (curCost >= INF) continue;
+        const curMoves = dpMoves[state];
+        const curTie = dpTie[state];
+
+        for (let c = 0; c < choices.length; c++) {
+          const eIdx = choices[c];
+          const shift = 2 * eIdx;
+          const sat = (state >> shift) & 3;
+          const marginal = sat < MAX_PAID_DEPENDENTS ? unitCosts[eIdx] : 0;
+          const newSat = sat < MAX_PAID_DEPENDENTS ? sat + 1 : sat;
+          const newState = (state & ~(3 << shift)) | (newSat << shift);
+
+          const candCost = curCost + marginal;
+          const candMoves = curMoves + (eIdx === cur ? 0 : 1);
+          const candTie = curTie + unitCosts[eIdx] * 10 + eIdx;
+
+          const existingCost = nextCost[newState];
+          let better = false;
+          if (existingCost >= INF) {
+            better = true;
+          } else if (minimize) {
+            better = candCost < existingCost ||
+              (candCost === existingCost && (candMoves < nextMoves[newState] ||
+                (candMoves === nextMoves[newState] && candTie < nextTie[newState])));
+          } else {
+            better = candCost > existingCost ||
+              (candCost === existingCost && candTie > nextTie[newState]);
+          }
+
+          if (better) {
+            nextCost[newState] = candCost;
+            nextMoves[newState] = candMoves;
+            nextTie[newState] = candTie;
+            parentState[d][newState] = state;
+            parentChoice[d][newState] = eIdx;
+          }
+        }
+      }
+
+      dpCost = nextCost;
+      dpMoves = nextMoves;
+      dpTie = nextTie;
+    }
+
+    let bestState = -1;
+    for (let state = 0; state < STATE_COUNT; state++) {
+      if (dpCost[state] >= INF) continue;
+      if (bestState === -1) {
+        bestState = state;
+        continue;
+      }
+      if (minimize) {
+        if (dpCost[state] < dpCost[bestState] ||
+          (dpCost[state] === dpCost[bestState] && (dpMoves[state] < dpMoves[bestState] ||
+            (dpMoves[state] === dpMoves[bestState] && dpTie[state] < dpTie[bestState])))) {
+          bestState = state;
+        }
+      } else if (dpCost[state] > dpCost[bestState]) {
+        bestState = state;
+      }
+    }
+
+    const chosenIdx = new Array(D);
+    let cursor = bestState;
+    for (let d = D - 1; d >= 0; d--) {
+      chosenIdx[d] = parentChoice[d][cursor];
+      cursor = parentState[d][cursor];
+    }
+    return chosenIdx.map(i => earners[i].id);
+  }
+
+  const optimalAssignment = solveExtreme(true);
+  const worstAssignment = solveExtreme(false);
+
+  const optimal = summarizePlan(earners, dependents, optimalAssignment);
+  const current = summarizePlan(earners, dependents, currentAssignment);
+  const worst = summarizePlan(earners, dependents, worstAssignment);
+
+  const monthlySavings = Math.max(0, current.total - optimal.total);
+  const savingsVsWorst = Math.max(0, worst.total - optimal.total);
+  const hasHighUnitOverCat6 = optimal.perEarner.some(
+    g => g.dependentIds.length > 0 && g.unitCost > CATEGORY6_MONTHLY
+  );
+
+  return {
+    optimal,
+    current,
+    worst,
+    monthlySavings,
+    annualSavings: monthlySavings * 12,
+    savingsVsWorst,
+    alreadyOptimal: monthlySavings === 0,
+    hasHighUnitOverCat6
+  };
+}
+
+// Anonymous hash encoding: #e=30:60800,30:38200&d=01:0:c,01:0:c,0:0:p
+function encodeShareHash(earners, dependents) {
+  const idxById = new Map(earners.map((e, i) => [e.id, i]));
+  const ePart = earners.map(e => {
+    const pct = EARNER_STATUSES[e.status]?.pct ?? 30;
+    const tier = NHI_TIERS[e.tierIndex] ?? NHI_TIERS[0];
+    return pct + ':' + tier;
+  }).join(',');
+  const dPart = dependents.map(d => {
+    const mask = (d.eligibleIds || [])
+      .map(id => idxById.get(id))
+      .filter(i => i !== undefined)
+      .sort((a, b) => a - b)
+      .join('');
+    const cur = idxById.get(d.currentId);
+    const kind = /^[cpso]$/.test(d.kind) ? d.kind : 'o';
+    return (mask || '0') + ':' + (cur !== undefined ? cur : 0) + ':' + kind;
+  }).join(',');
+  return '#e=' + ePart + (dPart ? '&d=' + dPart : '');
+}
+
+function decodeShareHash(hashStr) {
+  if (!hashStr || typeof hashStr !== 'string') return null;
+  const raw = hashStr.startsWith('#') ? hashStr.slice(1) : hashStr;
+  if (!raw || (!raw.includes('e=') && !raw.includes('d='))) return null;
+  const params = new URLSearchParams(raw);
+  const eRaw = params.get('e');
+  if (!eRaw) return null;
+
+  const eTokens = eRaw.split(',').slice(0, 4);
+  if (!eTokens.length) return null;
+  const pctMap = { '30': 'employed', '60': 'union', '100': 'employer' };
+  const earners = [];
+  for (let i = 0; i < eTokens.length; i++) {
+    const [pctStr, tierStr] = eTokens[i].split(':');
+    const status = pctMap[pctStr];
+    const tierNum = Number(tierStr);
+    if (!status || !Number.isFinite(tierNum)) return null;
+    earners.push({
+      id: 'e' + (i + 1),
+      kind: i === 0 ? 'self' : i === 1 ? 'spouse' : 'family',
+      customLabel: '',
+      status,
+      tierIndex: tierIndexForAmount(tierNum)
+    });
+  }
+
+  const dRaw = params.get('d');
+  const dependents = [];
+  if (dRaw) {
+    const dTokens = dRaw.split(',').slice(0, 10);
+    for (let i = 0; i < dTokens.length; i++) {
+      const [maskStr, curStr, kindStr] = dTokens[i].split(':');
+      const eligibleIds = [];
+      for (const ch of String(maskStr || '')) {
+        const idx = Number(ch);
+        if (Number.isInteger(idx) && idx >= 0 && idx < earners.length) {
+          const id = earners[idx].id;
+          if (!eligibleIds.includes(id)) eligibleIds.push(id);
+        }
+      }
+      if (!eligibleIds.length) eligibleIds.push(earners[0].id);
+      const curIdx = Number(curStr);
+      const curId = Number.isInteger(curIdx) && curIdx >= 0 && curIdx < earners.length &&
+        eligibleIds.includes(earners[curIdx].id)
+        ? earners[curIdx].id
+        : eligibleIds[0];
+      const kind = /^[cpso]$/.test(kindStr || '') ? kindStr : 'o';
+      dependents.push({
+        id: 'd' + (i + 1),
+        kind,
+        customLabel: '',
+        eligibleIds,
+        currentId: curId
+      });
+    }
+  }
+  return { earners, dependents };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    NHI_YEAR,
+    NHI_ROC_YEAR,
+    NHI_RATE,
+    MAX_PAID_DEPENDENTS,
+    CATEGORY6_MONTHLY,
+    NHI_TIERS,
+    EARNER_STATUSES,
+    ratioForStatus,
+    tierForSalary,
+    tierIndexForAmount,
+    unitPremium,
+    earnerMonthlyTotal,
+    summarizePlan,
+    optimizeAttachment,
+    encodeShareHash,
+    decodeShareHash
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const langStorageKey = 'tw-nhi-family.language';
+const stateStorageKey = 'tw-nhi-family.state';
+const SCHEMA_VERSION = 1;
+
+const languageSelect = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const toastUndo = el('toastUndo');
+
+let toastTimer = 0;
+let undoCallback = null;
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  undoCallback = null;
+  if (toastUndo) toastUndo.hidden = true;
+  if (!toast) return;
+  toast.classList.remove('show', 'has-action');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function showToast(message, durationMs = 2000, onUndo = null, undoLabel = '') {
+  if (!toast || !toastText) return;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  undoCallback = typeof onUndo === 'function' ? onUndo : null;
+  if (toastUndo) {
+    toastUndo.hidden = !undoCallback;
+    if (undoCallback) toastUndo.textContent = undoLabel || currentDict().undoBtn;
+  }
+  toast.classList.toggle('has-action', Boolean(undoCallback));
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+if (toastUndo) {
+  toastUndo.onclick = () => {
+    const fn = undoCallback;
+    hideToast();
+    if (fn) fn();
+  };
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(langStorageKey)); } catch {}
+el('version').textContent = RELEASE;
+languageSelect.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  languageSelect.add(new Option(text.name, code));
+}
+
+function activeLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function currentDict() {
+  return messages[activeLang()] || messages.en;
+}
+
+function fmt(tpl, vars = {}) {
+  let out = String(tpl ?? '');
+  for (const [k, v] of Object.entries(vars)) {
+    out = out.replaceAll('{' + k + '}', String(v));
+  }
+  return out;
+}
+
+function fmtNtd(amount) {
+  const n = Math.round(Number(amount) || 0);
+  return 'NT$' + n.toLocaleString('en-US');
+}
+
+function defaultEarnerLabel(earner, index, t) {
+  if (earner.customLabel && earner.customLabel.trim()) return earner.customLabel.trim();
+  if (earner.kind === 'self' || index === 0) return t.earnerDefaultSelf;
+  if (earner.kind === 'spouse' || index === 1) return t.earnerDefaultSpouse;
+  return fmt(t.earnerDefaultFamily, { n: index + 1 });
+}
+
+function depKindLabel(kind, t) {
+  if (kind === 'c') return t.depKindChild;
+  if (kind === 'p') return t.depKindParent;
+  if (kind === 's') return t.depKindSpouse;
+  return t.depKindOther;
+}
+
+function defaultDependentLabel(dep, list, t) {
+  if (dep.customLabel && dep.customLabel.trim()) return dep.customLabel.trim();
+  const sameKind = list.filter(d => !d.customLabel?.trim() && d.kind === dep.kind);
+  const base = depKindLabel(dep.kind, t);
+  if (sameKind.length <= 1) return base;
+  const ord = sameKind.indexOf(dep) + 1;
+  return base + ' ' + ord;
+}
+
+function makePreset(presetId) {
+  if (presetId === 'cap4') {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      nextEarnerNum: 3,
+      nextDepNum: 5,
+      earners: [
+        { id: 'e1', kind: 'self', customLabel: '', status: 'employed', tierIndex: tierIndexForAmount(38200) },
+        { id: 'e2', kind: 'spouse', customLabel: '', status: 'employed', tierIndex: tierIndexForAmount(45800) }
+      ],
+      dependents: [
+        { id: 'd1', kind: 'c', customLabel: '', eligibleIds: ['e1', 'e2'], currentId: 'e1' },
+        { id: 'd2', kind: 'c', customLabel: '', eligibleIds: ['e1', 'e2'], currentId: 'e1' },
+        { id: 'd3', kind: 'p', customLabel: '', eligibleIds: ['e2'], currentId: 'e2' },
+        { id: 'd4', kind: 'p', customLabel: '', eligibleIds: ['e2'], currentId: 'e2' }
+      ]
+    };
+  }
+  if (presetId === 'unionParents') {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      nextEarnerNum: 3,
+      nextDepNum: 4,
+      earners: [
+        { id: 'e1', kind: 'self', customLabel: '', status: 'union', tierIndex: tierIndexForAmount(30300) },
+        { id: 'e2', kind: 'spouse', customLabel: '', status: 'employed', tierIndex: tierIndexForAmount(50600) }
+      ],
+      dependents: [
+        { id: 'd1', kind: 'c', customLabel: '', eligibleIds: ['e1', 'e2'], currentId: 'e1' },
+        { id: 'd2', kind: 'c', customLabel: '', eligibleIds: ['e1', 'e2'], currentId: 'e1' },
+        { id: 'd3', kind: 'p', customLabel: '', eligibleIds: ['e1'], currentId: 'e1' }
+      ]
+    };
+  }
+  // Default: dual2
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    nextEarnerNum: 3,
+    nextDepNum: 3,
+    earners: [
+      { id: 'e1', kind: 'self', customLabel: '', status: 'employed', tierIndex: tierIndexForAmount(60800) },
+      { id: 'e2', kind: 'spouse', customLabel: '', status: 'employed', tierIndex: tierIndexForAmount(38200) }
+    ],
+    dependents: [
+      { id: 'd1', kind: 'c', customLabel: '', eligibleIds: ['e1', 'e2'], currentId: 'e1' },
+      { id: 'd2', kind: 'c', customLabel: '', eligibleIds: ['e1', 'e2'], currentId: 'e1' }
+    ]
+  };
+}
+
+function sanitizeState(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.earners) || !raw.earners.length) {
+    return null;
+  }
+  const earners = [];
+  const seenE = new Set();
+  for (let i = 0; i < Math.min(4, raw.earners.length); i++) {
+    const e = raw.earners[i];
+    if (!e || typeof e !== 'object') continue;
+    const id = typeof e.id === 'string' && /^e\d+$/.test(e.id) && !seenE.has(e.id) ? e.id : 'e' + (i + 1);
+    seenE.add(id);
+    const status = Object.hasOwn(EARNER_STATUSES, e.status) ? e.status : 'employed';
+    const tierIndex = Number.isInteger(e.tierIndex) && e.tierIndex >= 0 && e.tierIndex < NHI_TIERS.length
+      ? e.tierIndex : 0;
+    earners.push({
+      id,
+      kind: ['self', 'spouse', 'family'].includes(e.kind) ? e.kind : (i === 0 ? 'self' : i === 1 ? 'spouse' : 'family'),
+      customLabel: typeof e.customLabel === 'string' ? e.customLabel.slice(0, 24) : '',
+      status,
+      tierIndex
+    });
+  }
+  if (!earners.length) return null;
+  const earnerIds = new Set(earners.map(e => e.id));
+
+  const dependents = [];
+  const seenD = new Set();
+  const rawDeps = Array.isArray(raw.dependents) ? raw.dependents : [];
+  for (let i = 0; i < Math.min(10, rawDeps.length); i++) {
+    const d = rawDeps[i];
+    if (!d || typeof d !== 'object') continue;
+    const id = typeof d.id === 'string' && /^d\d+$/.test(d.id) && !seenD.has(d.id) ? d.id : 'd' + (i + 1);
+    seenD.add(id);
+    const eligibleIds = Array.isArray(d.eligibleIds)
+      ? d.eligibleIds.filter((eid, pos, arr) => earnerIds.has(eid) && arr.indexOf(eid) === pos)
+      : [];
+    if (!eligibleIds.length) eligibleIds.push(earners[0].id);
+    const currentId = eligibleIds.includes(d.currentId) ? d.currentId : eligibleIds[0];
+    dependents.push({
+      id,
+      kind: ['c', 'p', 's', 'o'].includes(d.kind) ? d.kind : 'o',
+      customLabel: typeof d.customLabel === 'string' ? d.customLabel.slice(0, 24) : '',
+      eligibleIds,
+      currentId
+    });
+  }
+
+  const maxE = earners.reduce((m, e) => Math.max(m, Number(e.id.slice(1)) || 0), 0);
+  const maxD = dependents.reduce((m, d) => Math.max(m, Number(d.id.slice(1)) || 0), 0);
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    nextEarnerNum: Math.max(maxE + 1, Number(raw.nextEarnerNum) || 0),
+    nextDepNum: Math.max(maxD + 1, Number(raw.nextDepNum) || 0),
+    earners,
+    dependents
+  };
+}
+
+function cloneState(s) {
+  return JSON.parse(JSON.stringify(s));
+}
+
+function loadInitialState() {
+  const fromHash = decodeShareHash(location.hash);
+  if (fromHash) {
+    const cleaned = sanitizeState(fromHash);
+    if (cleaned) return { state: cleaned, isShared: true };
+  }
+  try {
+    const stored = localStorage.getItem(stateStorageKey);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      const cleaned = sanitizeState(parsed);
+      if (cleaned) return { state: cleaned, isShared: false };
+    }
+  } catch {}
+  return { state: makePreset('dual2'), isShared: false };
+}
+
+let { state, isShared } = loadInitialState();
+window.hasUnsavedWork = () => isShared;
+
+function persistState() {
+  if (isShared) {
+    isShared = false;
+    el('sharedNotice').hidden = true;
+    if (location.protocol !== 'file:' && location.hash) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+    }
+  }
+  try {
+    localStorage.setItem(stateStorageKey, JSON.stringify(state));
+  } catch {}
+}
+
+function updateResultsOnly() {
+  const t = currentDict();
+  const res = optimizeAttachment(state.earners, state.dependents);
+
+  el('sharedNotice').hidden = !isShared;
+  el('bestMonthly').textContent = fmtNtd(res.optimal.total);
+  el('bestAnnual').textContent = fmt(t.annualTotal, { amount: fmtNtd(res.optimal.annualTotal) });
+
+  const badge = el('savingsBadge');
+  const compare = el('compareLine');
+  if (res.monthlySavings > 0) {
+    badge.textContent = fmt(t.saveAnnual, { amount: fmtNtd(res.annualSavings) });
+    compare.textContent = fmt(t.saveMonthly, { amount: fmtNtd(res.monthlySavings) });
+  } else {
+    badge.textContent = state.dependents.length ? t.alreadyBest : '';
+    compare.textContent = res.savingsVsWorst > 0
+      ? fmt(t.vsWorstNote, { amount: fmtNtd(res.savingsVsWorst) })
+      : '';
+  }
+
+  const list = el('breakdownList');
+  list.replaceChildren();
+  const depMap = new Map(state.dependents.map(d => [d.id, d]));
+
+  res.optimal.perEarner.forEach((group, idx) => {
+    const earner = state.earners[idx];
+    const row = document.createElement('li');
+    row.className = 'breakdown-row' + (group.dependentIds.length ? ' is-active' : '');
+
+    const top = document.createElement('div');
+    top.className = 'breakdown-top';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'breakdown-earner';
+    nameEl.textContent = defaultEarnerLabel(earner, idx, t) + ' (' + fmtNtd(group.unitCost) + ')';
+    const subEl = document.createElement('span');
+    subEl.className = 'breakdown-sub';
+    subEl.dir = 'ltr';
+    subEl.textContent = fmtNtd(group.subtotal);
+    top.append(nameEl, subEl);
+
+    const meta = document.createElement('div');
+    meta.className = 'breakdown-meta';
+    if (group.dependentIds.length) {
+      const names = group.dependentIds
+        .map(id => defaultDependentLabel(depMap.get(id), state.dependents, t))
+        .join('、');
+      const members = document.createElement('span');
+      members.textContent = defaultEarnerLabel(earner, idx, t) + ' + ' + names;
+      meta.append(members);
+      if (group.freeDependents > 0) {
+        const cap = document.createElement('span');
+        cap.className = 'cap-pill';
+        cap.textContent = fmt(t.freeBadge, { n: group.freeDependents });
+        meta.append(cap);
+      }
+    } else {
+      const selfNote = document.createElement('span');
+      selfNote.textContent = t.selfOnlyNote;
+      meta.append(selfNote);
+    }
+
+    row.append(top, meta);
+    list.append(row);
+  });
+
+  el('noDepsNote').hidden = state.dependents.length > 0;
+  el('cat6Note').hidden = !res.hasHighUnitOverCat6;
+}
+
+function renderEarners() {
+  const t = currentDict();
+  const wrap = el('earnersList');
+  wrap.replaceChildren();
+  el('addEarner').disabled = state.earners.length >= 4;
+
+  state.earners.forEach((earner, idx) => {
+    const card = document.createElement('div');
+    card.className = 'item-card';
+
+    const row1 = document.createElement('div');
+    row1.className = 'item-row';
+
+    const nameGroup = document.createElement('label');
+    nameGroup.className = 'field-group compact';
+    const nameLbl = document.createElement('span');
+    nameLbl.className = 'field-label';
+    nameLbl.textContent = t.earnerNameLabel;
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.maxLength = 20;
+    nameInput.placeholder = defaultEarnerLabel({ ...earner, customLabel: '' }, idx, t);
+    nameInput.value = earner.customLabel || '';
+    nameInput.addEventListener('input', () => {
+      earner.customLabel = nameInput.value;
+      persistState();
+      updateResultsOnly();
+      syncDependentEarnerLabels();
+    });
+    nameGroup.append(nameLbl, nameInput);
+
+    const statusGroup = document.createElement('label');
+    statusGroup.className = 'field-group';
+    const statusLbl = document.createElement('span');
+    statusLbl.className = 'field-label';
+    statusLbl.textContent = t.statusLabel;
+    const statusSel = document.createElement('select');
+    for (const [key, textKey] of [['employed', 'statusEmployed'], ['union', 'statusUnion'], ['employer', 'statusEmployer']]) {
+      statusSel.add(new Option(t[textKey], key));
+    }
+    statusSel.value = earner.status;
+    statusGroup.append(statusLbl, statusSel);
+
+    row1.append(nameGroup, statusGroup);
+
+    if (state.earners.length > 1) {
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'remove-btn';
+      rmBtn.textContent = t.removeEarner;
+      rmBtn.onclick = () => {
+        const snapshot = cloneState(state);
+        const removedName = defaultEarnerLabel(earner, idx, currentDict());
+        state.earners = state.earners.filter(item => item.id !== earner.id);
+        const fallbackId = state.earners[0].id;
+        for (const dep of state.dependents) {
+          dep.eligibleIds = dep.eligibleIds.filter(id => id !== earner.id);
+          if (!dep.eligibleIds.length) dep.eligibleIds.push(fallbackId);
+          if (!dep.eligibleIds.includes(dep.currentId)) dep.currentId = dep.eligibleIds[0];
+        }
+        persistState();
+        renderAll();
+        showToast(fmt(currentDict().undoDeleted, { name: removedName }), 4200, () => {
+          state = snapshot;
+          persistState();
+          renderAll();
+        });
+      };
+      row1.append(rmBtn);
+    }
+
+    const row2 = document.createElement('div');
+    row2.className = 'item-row';
+
+    const salaryGroup = document.createElement('label');
+    salaryGroup.className = 'field-group compact';
+    const salaryLbl = document.createElement('span');
+    salaryLbl.className = 'field-label';
+    salaryLbl.textContent = t.salaryLabel;
+    const salaryInput = document.createElement('input');
+    salaryInput.type = 'number';
+    salaryInput.inputMode = 'numeric';
+    salaryInput.min = '0';
+    salaryInput.max = '999999';
+    salaryInput.step = '100';
+    salaryInput.value = String(NHI_TIERS[earner.tierIndex]);
+    salaryGroup.append(salaryLbl, salaryInput);
+
+    const tierGroup = document.createElement('label');
+    tierGroup.className = 'field-group';
+    const tierLbl = document.createElement('span');
+    tierLbl.className = 'field-label';
+    tierLbl.textContent = t.tierLabel;
+    const tierSel = document.createElement('select');
+    NHI_TIERS.forEach((amount, ti) => {
+      tierSel.add(new Option(fmt(t.tierOption, { level: ti + 1, amount: amount.toLocaleString('en-US') }), String(ti)));
+    });
+    tierSel.value = String(earner.tierIndex);
+    tierGroup.append(tierLbl, tierSel);
+
+    row2.append(salaryGroup, tierGroup);
+
+    const readout = document.createElement('div');
+    readout.className = 'unit-readout';
+    const unitText = document.createElement('span');
+    const unitVal = document.createElement('strong');
+    unitVal.dir = 'ltr';
+    const refreshCardUnit = () => {
+      const unit = unitPremium(NHI_TIERS[earner.tierIndex], earner.status);
+      unitText.textContent = fmt(currentDict().perPersonUnit, { amount: '' }).trim();
+      unitVal.textContent = fmtNtd(unit);
+    };
+    refreshCardUnit();
+    readout.append(unitText, unitVal);
+
+    statusSel.onchange = () => {
+      earner.status = statusSel.value;
+      refreshCardUnit();
+      persistState();
+      updateResultsOnly();
+    };
+
+    salaryInput.addEventListener('input', () => {
+      const val = Number(salaryInput.value);
+      if (!Number.isFinite(val) || salaryInput.value.trim() === '') return;
+      const matched = tierForSalary(val);
+      if (earner.tierIndex !== matched.index) {
+        earner.tierIndex = matched.index;
+        tierSel.value = String(matched.index);
+        refreshCardUnit();
+        persistState();
+        updateResultsOnly();
+      }
+    });
+
+    tierSel.onchange = () => {
+      earner.tierIndex = Number(tierSel.value) || 0;
+      salaryInput.value = String(NHI_TIERS[earner.tierIndex]);
+      refreshCardUnit();
+      persistState();
+      updateResultsOnly();
+    };
+
+    card.append(row1, row2, readout);
+    wrap.append(card);
+  });
+}
+
+function syncDependentEarnerLabels() {
+  const t = currentDict();
+  document.querySelectorAll('[data-earner-label-id]').forEach(node => {
+    const eid = node.dataset.earnerLabelId;
+    const idx = state.earners.findIndex(e => e.id === eid);
+    if (idx !== -1) node.textContent = defaultEarnerLabel(state.earners[idx], idx, t);
+  });
+}
+
+function renderDependents() {
+  const t = currentDict();
+  const wrap = el('dependentsList');
+  wrap.replaceChildren();
+  el('addDependent').disabled = state.dependents.length >= 10;
+
+  state.dependents.forEach(dep => {
+    const card = document.createElement('div');
+    card.className = 'item-card';
+
+    const row1 = document.createElement('div');
+    row1.className = 'item-row';
+
+    const kindGroup = document.createElement('label');
+    kindGroup.className = 'field-group';
+    const kindLbl = document.createElement('span');
+    kindLbl.className = 'field-label';
+    kindLbl.textContent = t.depRoleLabel;
+    const kindSel = document.createElement('select');
+    for (const k of ['c', 'p', 's', 'o']) {
+      kindSel.add(new Option(depKindLabel(k, t), k));
+    }
+    kindSel.value = dep.kind;
+    kindGroup.append(kindLbl, kindSel);
+
+    const nameGroup = document.createElement('label');
+    nameGroup.className = 'field-group compact';
+    const nameLbl = document.createElement('span');
+    nameLbl.className = 'field-label';
+    nameLbl.textContent = t.depNameLabel;
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.maxLength = 20;
+    nameInput.placeholder = defaultDependentLabel({ ...dep, customLabel: '' }, state.dependents, t);
+    nameInput.value = dep.customLabel || '';
+    nameGroup.append(nameLbl, nameInput);
+
+    const rmBtn = document.createElement('button');
+    rmBtn.type = 'button';
+    rmBtn.className = 'remove-btn';
+    rmBtn.textContent = t.removeDependent;
+    rmBtn.onclick = () => {
+      const snapshot = cloneState(state);
+      const removedName = defaultDependentLabel(dep, state.dependents, currentDict());
+      state.dependents = state.dependents.filter(item => item.id !== dep.id);
+      persistState();
+      renderAll();
+      showToast(fmt(currentDict().undoDeleted, { name: removedName }), 4200, () => {
+        state = snapshot;
+        persistState();
+        renderAll();
+      });
+    };
+
+    row1.append(kindGroup, nameGroup, rmBtn);
+
+    const eligGroup = document.createElement('div');
+    eligGroup.className = 'field-group';
+    const eligLbl = document.createElement('span');
+    eligLbl.className = 'field-label';
+    eligLbl.textContent = t.eligibleLabel;
+    const pills = document.createElement('div');
+    pills.className = 'pill-row';
+
+    const curGroup = document.createElement('label');
+    curGroup.className = 'field-group';
+    const curLbl = document.createElement('span');
+    curLbl.className = 'field-label';
+    curLbl.textContent = t.currentLabel;
+    const curSel = document.createElement('select');
+
+    function rebuildCurrentOptions() {
+      const dict = currentDict();
+      curSel.replaceChildren();
+      state.earners.forEach((e, idx) => {
+        if (!dep.eligibleIds.includes(e.id)) return;
+        const opt = new Option(defaultEarnerLabel(e, idx, dict), e.id);
+        opt.dataset.earnerLabelId = e.id;
+        curSel.add(opt);
+      });
+      if (!dep.eligibleIds.includes(dep.currentId)) {
+        dep.currentId = dep.eligibleIds[0];
+      }
+      curSel.value = dep.currentId;
+    }
+
+    state.earners.forEach((e, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'eligible-btn';
+      btn.dataset.earnerLabelId = e.id;
+      btn.textContent = defaultEarnerLabel(e, idx, t);
+      btn.setAttribute('aria-pressed', String(dep.eligibleIds.includes(e.id)));
+      btn.onclick = () => {
+        const active = dep.eligibleIds.includes(e.id);
+        if (active) {
+          if (dep.eligibleIds.length <= 1) {
+            showToast(currentDict().minEligibleWarn);
+            return;
+          }
+          dep.eligibleIds = dep.eligibleIds.filter(id => id !== e.id);
+        } else {
+          dep.eligibleIds.push(e.id);
+        }
+        btn.setAttribute('aria-pressed', String(dep.eligibleIds.includes(e.id)));
+        rebuildCurrentOptions();
+        persistState();
+        updateResultsOnly();
+      };
+      pills.append(btn);
+    });
+
+    rebuildCurrentOptions();
+    curSel.onchange = () => {
+      dep.currentId = curSel.value;
+      persistState();
+      updateResultsOnly();
+    };
+
+    kindSel.onchange = () => {
+      dep.kind = kindSel.value;
+      nameInput.placeholder = defaultDependentLabel({ ...dep, customLabel: '' }, state.dependents, currentDict());
+      persistState();
+      updateResultsOnly();
+    };
+    nameInput.addEventListener('input', () => {
+      dep.customLabel = nameInput.value;
+      persistState();
+      updateResultsOnly();
+    });
+
+    eligGroup.append(eligLbl, pills);
+    curGroup.append(curLbl, curSel);
+    card.append(row1, eligGroup, curGroup);
+    wrap.append(card);
+  });
+}
+
+function renderAll() {
+  renderEarners();
+  renderDependents();
+  updateResultsOnly();
+}
+
+function translate() {
+  const code = activeLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  languageSelect.options[0].textContent = t.auto;
+  languageSelect.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'tw-nhi-family', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  renderAll();
+}
+
+languageSelect.onchange = () => {
+  choice = matchLanguage(languageSelect.value);
+  try {
+    if (choice) localStorage.setItem(langStorageKey, choice);
+    else localStorage.removeItem(langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+el('help').onclick = () => dialog.showModal();
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    event.preventDefault();
+    if (!dialog.open) dialog.showModal();
+  }
+});
+
+function applyPreset(presetId, labelKey) {
+  const prev = cloneState(state);
+  state = makePreset(presetId);
+  persistState();
+  renderAll();
+  const dict = currentDict();
+  showToast(fmt(dict.undoPreset, { name: dict[labelKey] }), 4200, () => {
+    state = prev;
+    persistState();
+    renderAll();
+  });
+}
+
+el('presetDual2').onclick = () => applyPreset('dual2', 'presetDual2');
+el('presetCap4').onclick = () => applyPreset('cap4', 'presetCap4');
+el('presetUnionParents').onclick = () => applyPreset('unionParents', 'presetUnionParents');
+
+el('addEarner').onclick = () => {
+  if (state.earners.length >= 4) return;
+  const num = state.nextEarnerNum++;
+  state.earners.push({
+    id: 'e' + num,
+    kind: state.earners.length === 1 ? 'spouse' : 'family',
+    customLabel: '',
+    status: 'employed',
+    tierIndex: tierIndexForAmount(38200)
+  });
+  persistState();
+  renderAll();
+};
+
+el('addDependent').onclick = () => {
+  if (state.dependents.length >= 10) return;
+  const num = state.nextDepNum++;
+  const allEarnerIds = state.earners.map(e => e.id);
+  state.dependents.push({
+    id: 'd' + num,
+    kind: 'c',
+    customLabel: '',
+    eligibleIds: allEarnerIds,
+    currentId: allEarnerIds[0]
+  });
+  persistState();
+  renderAll();
+};
+
+el('shareBtn').onclick = async () => {
+  const t = currentDict();
+  const res = optimizeAttachment(state.earners, state.dependents);
+  const depMap = new Map(state.dependents.map(d => [d.id, d]));
+  const lines = [
+    t.appTitle + ' (' + RELEASE + ')',
+    t.monthlyTotal + ': ' + fmtNtd(res.optimal.total) + ' (' + fmt(t.annualTotal, { amount: fmtNtd(res.optimal.annualTotal) }) + ')'
+  ];
+  if (res.monthlySavings > 0) {
+    lines.push(fmt(t.saveMonthly, { amount: fmtNtd(res.monthlySavings) }) + ' / ' + fmt(t.saveAnnual, { amount: fmtNtd(res.annualSavings) }));
+  }
+  res.optimal.perEarner.forEach((g, idx) => {
+    const eLabel = defaultEarnerLabel(state.earners[idx], idx, t);
+    const deps = g.dependentIds.map(id => defaultDependentLabel(depMap.get(id), state.dependents, t)).join(', ');
+    lines.push('- ' + eLabel + ': ' + fmtNtd(g.subtotal) + (deps ? ' (' + deps + ')' : ''));
+  });
+  const hash = encodeShareHash(state.earners, state.dependents);
+  const baseUrl = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/tw-nhi-family/'
+    : location.origin + location.pathname;
+  const shareUrl = baseUrl + hash;
+  const summary = lines.join('\n') + '\n' + shareUrl;
+
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: t.appTitle, text: lines.join('\n'), url: shareUrl });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(summary);
+      showToast(t.shareCopied);
+      return;
+    } catch {}
+  }
+  showToast(t.shareUnsupported);
+};
+
+window.addEventListener('error', () => {
+  showToast(currentDict().shareUnsupported, 3000);
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast(currentDict().shareUnsupported, 3000);
+});
+window.addEventListener('hashchange', () => {
+  const fromHash = decodeShareHash(location.hash);
+  if (!fromHash) return;
+  const cleaned = sanitizeState(fromHash);
+  if (!cleaned) return;
+  state = cleaned;
+  isShared = true;
+  renderAll();
+});
+
+translate();
+</script>
+</body>
+</html>
