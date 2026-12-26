@@ -61,3 +61,11 @@ node tools/preview.mjs
 
 - 本版為 `v001 · Beta`，僅包含標準受僱（30%）、職業工會（60%）、雇主／專技（100%）之健保自付試算，不含雇主額外負擔之平均眷口數成本、弱勢／身心障礙保費補助減免或特殊公職補助。
 - **下一步**：由常駐窗口「**GH 發布員**」依單線排隊流程建立 `peterkuo/tw-nhi-family` 倉庫、推送 `main`、啟用 GitHub Pages（`main` / root），並以 `data-region="TW"` 與 `Beta` 標籤投遞收錄至公開目錄 `webApps`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T10:12:37.408Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/tw-nhi-family（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/tw-nhi-family/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs tw-nhi-family --sync --queue` 投遞至 `webApps` 待合批收錄。
