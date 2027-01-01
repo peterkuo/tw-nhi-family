@@ -1,23 +1,27 @@
 <!doctype html>
-<html lang="zh-TW">
+<html lang="zh-TW" data-region="TW">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="Taiwan NHI Dependent Optimizer — compare attaching spouse, parents, and children across earners' 2026 NHI tiers and the 3-dependent cap offline.">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="台灣 2026（民國 115 年）全民健保眷屬保費與二代健保 2.11% 補充保費試算器：一般費率 5.17%、受僱 30%／工會 60%／雇主 100%、眷屬 3 口計費上限、投保級距 29,500–313,000 與股利／兼職／4 倍獎金補充保費，100% 離線。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Taiwan NHI Dependent Optimizer · 健保眷屬依附試算">
-  <meta property="og:description" content="Compare attaching spouse, parents, and children across earners' 2026 Taiwan NHI tiers and leverage the 3-dependent cap to minimize family premiums.">
-  <title>健保眷屬依附試算 · Taiwan NHI Dependent Optimizer</title>
+  <meta property="og:title" content="健保眷屬與二代補充保費試算 2026（台灣）">
+  <meta property="og:description" content="整數新台幣精確試算 2026 台灣健保一般保費（5.17%、3 口眷屬上限、最低 29,500）與二代健保 2.11% 補充保費（2 萬股利租金、29,500 兼職、逾 4 倍獎金、上限 1,000 萬），100% 離線。">
+  <title>健保眷屬與二代補充保費試算 2026（台灣）</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
-  <script defer src="./nhi.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,138 +29,193 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">跳至試算主內容</a>
+  <main id="main">
     <header class="topbar">
-      <div class="brand-block">
+      <div class="brand">
         <div class="title-row">
-          <strong id="appTitle" data-text="appTitle">健保眷屬依附試算</strong>
-          <small class="ver-byline" dir="ltr"><span id="version">v001</span> · Beta <span class="byline-author">by TaiOne</span></small>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M12 6v12M6 12h12"></path>
+          </svg>
+          <strong data-text="appName">健保眷屬與二代補充保費 2026</strong>
         </div>
-        <div class="region-line">
-          <span class="region-pill" data-text="regionBadge">台灣健保 · 115 年級距（5.17%）</span>
-        </div>
+        <span class="sub" data-text="appSub">2026（民國 115 年）健保 5.17%（眷屬上限 3 口、第一級 29,500）與二代健保 2.11% 補充保費試算</span>
       </div>
-      <div class="header-actions">
-        <select id="language" aria-label="Language"></select>
-        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="top-actions">
+        <label class="sr-only" for="langSelect" data-text="langLabel">語言</label>
+        <select id="langSelect" class="lang-select" aria-label="語言">
+          <option value="zh-TW" selected>繁體中文</option>
+          <option value="en">English</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="tw-nhi-family-offline.html" data-text="offlineSave" data-title="offlineTitle">下載離線版</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">關於</button>
       </div>
     </header>
 
-    <div class="preset-bar" role="group" aria-label="Presets">
-      <span class="preset-label" data-text="presetsLabel">情境範例</span>
-      <button id="presetDual2" type="button" class="preset-btn" data-text="presetDual2">雙薪＋2 子女</button>
-      <button id="presetCap4" type="button" class="preset-btn" data-text="presetCap4">4 口觸發免加費</button>
-      <button id="presetUnionParents" type="button" class="preset-btn" data-text="presetUnionParents">工會＋長輩</button>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">NHIA 2026（115 年）· 一般費率 5.17% · 級距 29,500–313,000 · 眷屬上限 3 口 · 二代補充保費 2.11%（上限 1,000 萬）</span>
     </div>
 
-    <p id="sharedNotice" class="shared-notice" data-text="sharedNotice" hidden></p>
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
 
-    <div class="workspace">
-      <section class="card result-card" aria-labelledby="resultHeading" aria-live="polite">
-        <div class="result-head">
-          <h1 id="resultHeading" data-text="resultHeading">最佳省錢試算</h1>
-          <span id="savingsBadge" class="savings-badge"></span>
-        </div>
-        <div class="hero-figures">
-          <div class="hero-main">
-            <span class="hero-caption" data-text="monthlyTotal">每月全家合計</span>
-            <output id="bestMonthly" dir="ltr">NT$0</output>
-          </div>
-          <div class="hero-sub">
-            <span id="bestAnnual" class="tabular" dir="ltr"></span>
-            <span id="compareLine" class="compare-line"></span>
-          </div>
-        </div>
-        <div class="breakdown-wrap">
-          <h2 class="sub-heading" data-text="planBreakdown">建議依附分組</h2>
-          <ul id="breakdownList" class="breakdown-list"></ul>
-          <p id="noDepsNote" class="muted-note" data-text="noDepsNote" hidden></p>
-          <p id="cat6Note" class="legal-note" data-text="cat6LegalNote" hidden></p>
-        </div>
-        <div class="result-actions">
-          <button id="shareBtn" type="button" class="primary-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            <span data-text="shareBtn">分享試算結果</span>
-          </button>
-        </div>
-        <p class="disclaimer" data-text="disclaimer"></p>
-      </section>
-
-      <div class="inputs-col">
-        <section class="panel" aria-labelledby="earnersHeading">
-          <div class="panel-head">
-            <h2 id="earnersHeading" data-text="earnersHeading">投保人（有工作者）</h2>
-            <button id="addEarner" type="button" class="secondary-btn" data-text="addEarner">+ 新增投保人</button>
-          </div>
-          <div id="earnersList" class="card-stack"></div>
-        </section>
-
-        <section class="panel" aria-labelledby="dependentsHeading">
-          <div class="panel-head">
-            <h2 id="dependentsHeading" data-text="dependentsHeading">待依附眷屬（無工作者）</h2>
-            <button id="addDependent" type="button" class="secondary-btn" data-text="addDependent">+ 新增眷屬</button>
-          </div>
-          <div id="dependentsList" class="card-stack"></div>
-        </section>
-      </div>
-    </div>
-  </main>
-
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">使用說明</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <section class="help-section">
-      <h3 data-text="helpFormulaTitle">試算公式與每人口額</h3>
-      <p data-text="helpFormulaBody"></p>
-      <h3 data-text="helpCapTitle">眷屬 3 口計費上限</h3>
-      <p data-text="helpCapBody"></p>
-      <h3 data-text="helpOrderTitle">法定依附資格與親等限制</h3>
-      <p data-text="helpOrderBody"></p>
-      <h3 data-text="helpSourceTitle">年度常數來源與本機隱私</h3>
-      <p data-text="helpSourceBody"></p>
-      <h3 data-text="helpDisclaimerTitle">免責聲明</h3>
-      <p data-text="helpDisclaimerBody"></p>
+    <section class="mobile-summary-strip" aria-label="健保費用即時摘要">
+      <div class="ms-item"><span data-text="kpiMonthlyGeneral">每月一般健保</span><strong id="msMonthlyGeneralVal">NT$710</strong></div>
+      <div class="ms-item"><span data-text="kpiSupp">單筆補充保費</span><strong id="msSuppVal">NT$0</strong></div>
+      <div class="ms-item"><span data-text="kpiAnnualCombined">年度保費合計</span><strong id="msAnnualCombinedVal">NT$8,520</strong></div>
     </section>
 
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">投保級距、眷屬口數與二代補充保費 (2026)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">重設</button>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="快速試算情境">
+          <button type="button" class="chip" data-preset="tier1Min" data-text="presetTier1">基本工資 · 29,500</button>
+          <button type="button" class="chip" data-preset="familyCap5" data-text="presetCap5">5 眷口上限 · 省 2 口</button>
+          <button type="button" class="chip" data-preset="dividend100k" data-text="presetDiv100k">股利 10 萬 · 2.11%</button>
+          <button type="button" class="chip" data-preset="bonus4x" data-text="presetBonus4x">高額獎金 · 逾 4 倍</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field">
+            <label for="insuredSalaryTierTwd" data-text="lblSalary">健保投保金額級距（NT$）</label>
+            <input id="insuredSalaryTierTwd" name="insuredSalaryTierTwd" type="text" inputmode="numeric" autocomplete="off" value="45800">
+            <small class="hint" data-text="hintSalary">輸入 29,500–313,000 整數（2026 第一級 NT$29,500、最高級 NT$313,000）</small>
+          </div>
+          <div class="field">
+            <label for="dependentsCount" data-text="lblDeps">依附眷屬人數（0–10 口）</label>
+            <input id="dependentsCount" name="dependentsCount" type="text" inputmode="numeric" autocomplete="off" value="0">
+            <small class="hint" data-text="hintDeps">依法最多計收 3 口眷屬（本人＋3 口＝4 口上限），第 4 口起免繳</small>
+          </div>
+          <div class="field field-wide">
+            <label for="insuredStatus" data-text="lblStatus">投保身分與自付比率</label>
+            <select id="insuredStatus" name="insuredStatus">
+              <option value="employee" data-text="optEmployee">受僱員工（自付 30%）</option>
+              <option value="union" data-text="optUnion">職業工會（自付 60%）</option>
+              <option value="employer" data-text="optEmployer">雇主／自營（自付 100%）</option>
+            </select>
+            <small class="hint" data-text="hintStatus">第一類受僱員工自付 30%（雇主 60%、政府 10%）；工會 60%；雇主 100%</small>
+          </div>
+          <div class="field field-wide">
+            <label for="suppIncomeType" data-text="lblSuppType">二代健保補充保費所得類別（2.11%）</label>
+            <select id="suppIncomeType" name="suppIncomeType">
+              <option value="general_20k" data-text="optSuppGeneral">股利／利息／租金（2萬起扣）</option>
+              <option value="parttime_29500" data-text="optSuppParttime">兼職薪資（29,500起扣）</option>
+              <option value="bonus_4x" data-text="optSuppBonus">高額獎金（超4倍投保薪資）</option>
+            </select>
+            <small class="hint" data-text="hintSuppType">股利／利息／租金／執行業務單筆 ≥ 2 萬；兼職單筆 ≥ 29,500；獎金累計逾 4 倍投保薪資</small>
+          </div>
+          <div class="field field-wide">
+            <label for="supplementaryIncomeTwd" data-text="lblSuppIncome">單筆補充保費所得／年度累計獎金（NT$）</label>
+            <input id="supplementaryIncomeTwd" name="supplementaryIncomeTwd" type="text" inputmode="numeric" autocomplete="off" value="0">
+            <small class="hint" data-text="hintSuppIncome">輸入 0–50,000,000 整數；單次計費基數法定上限為 NT$10,000,000（最高保費 NT$211,000）</small>
+          </div>
+        </div>
+
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">在本瀏覽器本機保存輸入</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">清除本機資料</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">確認清除？</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">取消</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">2026 健保一般保費與二代補充保費明細</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">複製摘要</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">匯出 CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">分享連結</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">列印 A4</button>
+          </div>
+        </div>
+
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiMonthlyGeneral">每月一般健保</span>
+            <strong id="kpiMonthlyGeneralVal" class="kpi-value">NT$710</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiSupp">單筆補充保費</span>
+            <strong id="kpiSuppVal" class="kpi-value">NT$0</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiAnnualCombined">年度保費合計</span>
+            <strong id="kpiAnnualCombinedVal" class="kpi-value">NT$8,520</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiBillable">計費口數</span>
+            <strong id="kpiBillableVal" class="kpi-value">1 口</strong>
+          </div>
+        </div>
+
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">2026（民國 115 年）法定健保費率與補充保費拆解</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowSelfMonthly">單口每月自付額（5.17% × 自付比）</dt><dd id="rowSelfMonthlyVal">—</dd></div>
+            <div><dt data-text="rowBilledDeps">計費眷屬口數（上限 3 口）</dt><dd id="rowBilledDepsVal">—</dd></div>
+            <div><dt data-text="rowFreeDeps">免繳眷屬口數（第 4 口起免費）</dt><dd id="rowFreeDepsVal">—</dd></div>
+            <div><dt data-text="rowFreeSavings">眷屬上限每月省下保費</dt><dd id="rowFreeSavingsVal">—</dd></div>
+            <div><dt data-text="rowMonthlyTotal">每月一般健保合計</dt><dd id="rowMonthlyTotalVal">—</dd></div>
+            <div><dt data-text="rowAnnualGeneral">年度一般健保總額（× 12 月）</dt><dd id="rowAnnualGeneralVal">—</dd></div>
+            <div><dt data-text="rowSuppThreshold">補充保費起扣門檻</dt><dd id="rowSuppThresholdVal">—</dd></div>
+            <div><dt data-text="rowSuppBase">補充保費計費基數（上限 1,000 萬）</dt><dd id="rowSuppBaseVal">—</dd></div>
+            <div><dt data-text="rowSuppPremium">二代健保補充保費（2.11%）</dt><dd id="rowSuppPremiumVal">—</dd></div>
+            <div><dt data-text="rowCombinedAnnual">年度健保總負擔（一般＋補充）</dt><dd id="rowCombinedAnnualVal">—</dd></div>
+          </dl>
+        </div>
+
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">剪貼簿無法使用 — 請全選並手動複製：</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">關閉</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">2026 官方資料來源與試算範圍說明</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.nhi.gov.tw/ch/np-2548-1.html" target="_blank" rel="noopener noreferrer">衛生福利部中央健康保險署（NHIA）— 115 年（2026）全民健康保險保險費負擔金額表（費率 5.17%、受僱 30%／工會 60%／雇主 100%、級距 29,500–313,000、眷屬最多計 3 口）</a></li>
+        <li><a href="https://www.nhi.gov.tw/ch/np-2571-1.html" target="_blank" rel="noopener noreferrer">衛生福利部中央健康保險署（NHIA）— 二代健保補充保險費費率 2.11%、起扣門檻（20,000／29,500／4 倍投保薪資）與單次上限 1,000 萬元</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">關於</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">關閉</button>
+    </div>
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>tw-nhia-family-supp-2026</code> · <span id="activeVersion">v004</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="tw-nhi-family.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">連網時將自動檢查並載入更新。</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">檢查更新</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=tw-nhi-family&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="toastUndo" type="button" class="toast-undo" hidden>復原</button>
-  </div>
 </body>
 </html>

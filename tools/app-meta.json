@@ -1,0 +1,68 @@
+{
+  "slug": "tw-nhi-family",
+  "region": "TW",
+  "modelFamily": "M12",
+  "defaultLang": "zh-TW",
+  "themeColor": "#0f766e",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "Taiwan NHI Family & 2nd-Gen Calc (Taiwan)",
+  "displayNameZh": "健保眷屬與二代補充保費試算（台灣）",
+  "shortName": "台灣健保眷屬與補充保費",
+  "descriptionEn": "Calculate 2026 Taiwan NHI general family premiums (5.17%, 30%/60%/100% share, NT$29,500-313,000 tiers, 3-dependent cap) and 2nd-Gen 2.11% supplementary premium (NT$20k dividends/rent, NT$29.5k part-time, >4x bonus, NT$10M cap) offline.",
+  "langs": ["zh-TW", "en"],
+  "presets": {
+    "tier1Min": {
+      "insuredSalaryTierTwd": "29500",
+      "insuredStatus": "employee",
+      "dependentsCount": "0",
+      "suppIncomeType": "general_20k",
+      "supplementaryIncomeTwd": "0"
+    },
+    "familyCap5": {
+      "insuredSalaryTierTwd": "45800",
+      "insuredStatus": "employee",
+      "dependentsCount": "5",
+      "suppIncomeType": "general_20k",
+      "supplementaryIncomeTwd": "0"
+    },
+    "dividend100k": {
+      "insuredSalaryTierTwd": "45800",
+      "insuredStatus": "employee",
+      "dependentsCount": "1",
+      "suppIncomeType": "general_20k",
+      "supplementaryIncomeTwd": "100000"
+    },
+    "bonus4x": {
+      "insuredSalaryTierTwd": "45800",
+      "insuredStatus": "employee",
+      "dependentsCount": "0",
+      "suppIncomeType": "bonus_4x",
+      "supplementaryIncomeTwd": "283200"
+    }
+  },
+  "directoryNames": {
+    "en": "Taiwan NHI Dependent Optimizer (Taiwan)",
+    "zh-TW": "健保眷屬依附試算（台灣）",
+    "zh-CN": "台湾健保家属依附试算（台湾）",
+    "ja": "台湾健保 扶養家族最適化試算（台湾）",
+    "ko": "대만 건보 피부양자 최적화 계산기 (대만)",
+    "es": "Optimizador de dependientes NHI (Taiwán)",
+    "pt": "Otimizador de dependentes NHI (Taiwan)",
+    "fr": "Optimiseur d'ayants droit NHI (Taïwan)",
+    "de": "NHI-Familienversicherungs-Rechner (Taiwan)",
+    "it": "Ottimizzatore familiari NHI (Taiwan)",
+    "ru": "Оптимизатор иждивенцев NHI (Тайвань)",
+    "tr": "NHI Bakmakla Yükümlü Hesaplayıcı (Tayvan)",
+    "ar": "حاسبة مُعالي التأمين الصحي (تايوان)",
+    "hi": "ताइवान एनएचआई आश्रित कैलकुलेटर (ताइवान)",
+    "bn": "তাইওয়ান এনএইচআই নির্ভরশীল হিসাব (তাইওয়ান)",
+    "id": "Optimasi Tanggungan NHI (Taiwan)",
+    "vi": "Tính phụ thuộc bảo hiểm y tế (Đài Loan)",
+    "th": "คำนวณผู้พึ่งพิงประกันสุขภาพ (ไต้หวัน)"
+  },
+  "lawScopeZh": "台灣 2026（民國 115 年）全民健康保險一般保費（5.17%、受僱 30%／工會 60%／雇主 100%、投保級距 29,500–313,000、眷屬 3 口計費上限）與二代健保 2.11% 補充保費（股利利息租金 2 萬、兼職 29,500、獎金逾 4 倍投保薪資、單次上限 1,000 萬元）之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "台灣 2026 健保眷屬保費上限與二代健保 2.11% 補充保費即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（每月一般健保、單筆補充保費、年度合計保費）與完整明細",
+  "phoneReasonZh": "行動裝置快速試算 2026 健保眷屬 3 口上限與二代健保 2.11% 補充保費起扣門檻",
+  "desktopReasonZh": "桌面瀏覽器核對 2026 健保署 5.17% 與 2.11% 法定費率、計費拆解與 A4 列印存檔"
+}

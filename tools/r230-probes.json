@@ -1,0 +1,255 @@
+{
+  "amount": {
+    "digits": 0,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "45,800",
+      null
+    ],
+    "min": "0",
+    "max": "50000000",
+    "extra": [
+      [
+        "29500",
+        29500
+      ],
+      [
+        "45800",
+        45800
+      ],
+      [
+        "313000",
+        313000
+      ],
+      [
+        "50000000",
+        50000000
+      ],
+      [
+        "50000001",
+        null
+      ],
+      [
+        "45800.5",
+        null
+      ],
+      [
+        "-100",
+        null
+      ]
+    ],
+    "basis": "TW-NHI-TWD: Strict integer TWD money parser (0..50000000, ungrouped, unsigned)"
+  },
+  "fields": {
+    "insuredSalaryTierField": {
+      "field": "insuredSalaryTierTwd",
+      "outputId": "selfMonthlyTwd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "29500",
+        458
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "29499",
+          null
+        ],
+        [
+          "313001",
+          null
+        ],
+        [
+          "45,800",
+          null
+        ],
+        [
+          "45800.5",
+          null
+        ],
+        [
+          "-1",
+          null
+        ]
+      ],
+      "basis": "2026 NHI insured salary tier in integer TWD (29500..313000)"
+    },
+    "insuredStatusField": {
+      "field": "insuredStatus",
+      "outputId": "selfMonthlyTwd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "union",
+        1421
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "cat6",
+          null
+        ],
+        [
+          "retired",
+          null
+        ]
+      ],
+      "basis": "Insured status enum (employee / union / employer)"
+    },
+    "dependentsCountField": {
+      "field": "dependentsCount",
+      "outputId": "totalMonthlyTwd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "3",
+        2840
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "11",
+          null
+        ],
+        [
+          "1.5",
+          null
+        ],
+        [
+          "1,0",
+          null
+        ]
+      ],
+      "basis": "Enrolled dependents count integer (0..10)"
+    },
+    "suppIncomeTypeField": {
+      "field": "suppIncomeType",
+      "outputId": "suppThresholdTwd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "parttime_29500",
+        29500
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "dividend",
+          null
+        ],
+        [
+          "salary",
+          null
+        ]
+      ],
+      "basis": "2nd-Gen supplementary income type enum (general_20k / parttime_29500 / bonus_4x)"
+    },
+    "supplementaryIncomeField": {
+      "field": "supplementaryIncomeTwd",
+      "outputId": "suppPremiumTwd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "100000",
+        2110
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "50000001",
+          null
+        ],
+        [
+          "100,000",
+          null
+        ],
+        [
+          "100000.5",
+          null
+        ]
+      ],
+      "basis": "2nd-Gen supplementary income integer TWD (0..50000000)"
+    }
+  },
+  "boundaries": {
+    "dependentCap3Cliff": {
+      "field": "dependentsCount",
+      "outputId": "billedHeadcount",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "2",
+        3
+      ],
+      "at": [
+        "3",
+        4
+      ],
+      "after": [
+        "4",
+        4
+      ],
+      "basis": "Statutory 3-dependent cap: 2 deps -> 3 billed; 3 deps -> 4 billed; 4+ deps -> capped at 4 billed (4th free)"
+    },
+    "suppGeneral20kCliff": {
+      "field": "supplementaryIncomeTwd",
+      "outputId": "suppPremiumTwd",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "19999",
+        0
+      ],
+      "at": [
+        "20000",
+        422
+      ],
+      "after": [
+        "20001",
+        422
+      ],
+      "basis": "2nd-Gen 2.11% general threshold cliff: NT$19,999 -> NT$0; NT$20,000 -> NT$422"
+    },
+    "supp10mCapCliff": {
+      "field": "supplementaryIncomeTwd",
+      "outputId": "suppTaxableBaseTwd",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "9999999",
+        9999999
+      ],
+      "at": [
+        "10000000",
+        10000000
+      ],
+      "after": [
+        "10000001",
+        10000000
+      ],
+      "basis": "2nd-Gen single-payment taxable base cap at NT$10,000,000 (max premium NT$211,000)"
+    }
+  }
+}

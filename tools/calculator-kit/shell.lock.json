@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "tw-nhi-family",
+  "defaultLang": "zh-TW",
+  "accent": "#0f766e",
+  "accentSoft": "#f0fdfa",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "3c772e417ec82f40cd76991c8af4f18107a601b2050f20a29f840d9a3c13d5d6",
+    "site.js": "68d105c1437c6a78a423b460b19f76410311aada4de414f3cb4dbe4a1596dd20",
+    "download.js": "475020f851986b3c79538fff79f16bcf65cc769c00e1fba42379a774bba3f069",
+    "style.css": "e08aa516695755d4378d8a67843fb65bbca44729a08509923f4e57b2fcf03d11"
+  }
+}
